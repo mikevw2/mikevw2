@@ -1,6 +1,6 @@
 # Mike Van Wagenen
 
-**Operations leader and builder.** I spent six years inside food-manufacturing operations — multi-site Continuous Improvement at Darigold, now a Processing Lead on a high-volume aseptic dairy floor — and I build the software that operations actually needs.
+**Operations leader and builder.** I spent six years inside food-manufacturing operations — multi-site Continuous Improvement at Darigold, Processing Lead on a high-volume aseptic dairy floor, now a Production Lead at Idaho Milk Products — and I build the software that operations actually needs.
 
 The pattern in everything here: embed with the people doing the work, find the operational gap nobody owns, and ship the system that closes it — with the compliance and audit trail baked in, because I come from the regulated floor, not from a code editor.
 
@@ -33,7 +33,7 @@ Electron + Supabase app for a UK charity enabling anonymous mutual-aid requests 
 
 ---
 
-📍 Twin Falls, ID · Open to forward-deployed / solutions engineering, manufacturing-tech, and operational-excellence roles
+📍 Jerome, ID (Twin Falls area) · Open to AI implementation / automation, forward-deployed / solutions engineering, and data center or critical-facilities operations roles
 
 > The fastest way to understand what I do is a short demo. Reach out — happy to walk you through one.
 

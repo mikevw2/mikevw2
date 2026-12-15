@@ -1,0 +1,13 @@
+{
+  "name": "flipbot",
+  "version": "0.1.0",
+  "description": "Reselling deal-finder: scans for underpriced items, checks resale value, tracks your bankroll.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node src/index.js",
+    "scan": "node src/index.js --scan-once",
+    "test": "node --test"
+  }
+}

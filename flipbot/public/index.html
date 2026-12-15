@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flipbot</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1b1f24; --mute:#667085; --line:#e4e7ec; --good:#0f7b4f; --bad:#b42318; --warn:#b54708; --accent:#1d4ed8; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1115; --card:#171a21; --ink:#e7e9ee; --mute:#9aa3b2; --line:#2a2f3a; --good:#3ccf8e; --bad:#f97066; --warn:#fdb022; --accent:#7aa2ff; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; align-items:center; gap:12px; padding:16px 20px; border-bottom:1px solid var(--line); background:var(--card); flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; }
+  .badge { font-size:12px; padding:2px 8px; border-radius:99px; background:var(--warn); color:#fff; }
+  main { max-width:1100px; margin:0 auto; padding:20px; display:grid; gap:20px; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  .stat, section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .stat .k { color:var(--mute); font-size:13px; } .stat .v { font-size:22px; font-weight:600; font-variant-numeric:tabular-nums; }
+  h2 { font-size:15px; margin:0 0 10px; }
+  .muted { color:var(--mute); font-size:13px; }
+  .pos { color:var(--good); } .neg { color:var(--bad); } .warn { color:var(--warn); }
+  .deals { display:grid; gap:10px; }
+  .deal { display:grid; grid-template-columns:64px 1fr auto; gap:12px; align-items:center; border-top:1px solid var(--line); padding-top:10px; }
+  .deal img, .ph { width:64px; height:64px; object-fit:cover; border-radius:6px; background:var(--line); }
+  .deal .t { font-weight:500; } .deal a { color:var(--accent); }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); color:var(--ink); padding:6px 12px; border-radius:7px; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button:disabled { opacity:.5; cursor:default; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:end; }
+  label { display:grid; gap:3px; font-size:13px; color:var(--mute); }
+  input { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:7px; background:var(--bg); color:var(--ink); width:150px; }
+  input.wide { width:260px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:7px 6px; border-top:1px solid var(--line); vertical-align:middle; }
+  th { color:var(--mute); font-weight:500; font-size:13px; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .result { margin-top:10px; padding:10px 12px; border-radius:8px; background:var(--bg); }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:20px; } @media (max-width:800px){ .two{grid-template-columns:1fr;} .deal{grid-template-columns:1fr;} .deal img,.ph{display:none;} }
+</style>
+</head>
+<body>
+<header>
+  <h1>Flipbot</h1>
+  <span id="demo" class="badge" hidden>DEMO: fake listings</span>
+  <span class="muted" id="lastscan"></span>
+  <span style="flex:1"></span>
+  <button id="scanBtn" class="primary">Scan now</button>
+</header>
+<main>
+  <div class="stats" id="stats"></div>
+
+  <section>
+    <h2>New deals</h2>
+    <div class="muted">Prices come from comparable listings, minus a safety haircut. Always check the listing photos and the seller before you buy.</div>
+    <div class="deals" id="deals"></div>
+  </section>
+
+  <div class="two">
+    <section>
+      <h2>Price-check something you found</h2>
+      <div class="muted">Yard sale, thrift store, Marketplace: type what it is and the asking price.</div>
+      <form id="checkForm" class="row" style="margin-top:10px">
+        <label>What is it<input class="wide" name="query" placeholder="e.g. Dyson V8 vacuum"></label>
+        <label>Asking price $<input name="buyPrice" type="number" step="0.01" required></label>
+        <label>Resale price $ (optional)<input name="resalePrice" type="number" step="0.01" placeholder="auto from comps"></label>
+        <label>Shipping to buyer $<input name="shippingOut" type="number" step="0.01" placeholder="default"></label>
+        <button class="primary">Check</button>
+      </form>
+      <div id="checkResult"></div>
+    </section>
+
+    <section>
+      <h2>Record a purchase</h2>
+      <div class="muted">For things you bought outside the deal list.</div>
+      <form id="buyForm" class="row" style="margin-top:10px">
+        <label>Item<input class="wide" name="title" required></label>
+        <label>Paid $<input name="buyPrice" type="number" step="0.01" required></label>
+        <label>Expected resale $<input name="expectedResale" type="number" step="0.01"></label>
+        <button>Add to inventory</button>
+      </form>
+    </section>
+  </div>
+
+  <section>
+    <h2>Inventory</h2>
+    <table>
+      <thead><tr><th>Item</th><th class="n">Cost</th><th class="n">Expected</th><th>Status</th><th class="n">Profit</th><th></th></tr></thead>
+      <tbody id="inv"></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Rules and watchlist</h2>
+    <div id="rules" class="muted"></div>
+  </section>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const money = (n) => (n < 0 ? '-$' : '$') + Math.abs(Number(n || 0)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const cls = (n) => (n > 0 ? 'pos' : n < 0 ? 'neg' : '');
+const safeUrl = (u) => /^https?:\/\//.test(u || '') ? u : '';
+
+async function api(path, body) {
+  const res = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+  const j = await res.json();
+  if (!res.ok) throw new Error(j.error || res.statusText);
+  return j;
+}
+
+let state;
+async function load() {
+  state = await api('/api/state');
+  render();
+}
+
+function render() {
+  const b = state.bank;
+  $('#demo').hidden = !state.demo;
+  const s = state.scans[0];
+  $('#lastscan').textContent = s ? `Last scan ${new Date(s.at).toLocaleTimeString()}: ${s.checked} listings, ${s.newDeals} new deals` + (s.errors.length ? ` (${s.errors.length} warnings)` : '') : 'No scans yet';
+  $('#stats').innerHTML = [
+    ['Total value', money(b.total), cls(b.total - state.startingBankroll)],
+    ['Return', (b.returnPct > 0 ? '+' : '') + b.returnPct + '%', cls(b.returnPct)],
+    ['Cash', money(b.cash), ''],
+    [`In inventory · ${b.openItems} items`, money(b.investedInStock), ''],
+    [`Realized profit · ${b.soldItems} sold`, money(b.realizedProfit), cls(b.realizedProfit)],
+  ].map(([k, v, c]) => `<div class="stat"><div class="k">${k}</div><div class="v ${c}">${v}</div></div>`).join('');
+
+  $('#deals').innerHTML = state.deals.length ? state.deals.map((d) => {
+    const e = d.estimate, url = safeUrl(d.url);
+    return `<div class="deal">
+      ${d.image ? `<img src="${esc(d.image)}" alt="">` : '<div class="ph"></div>'}
+      <div>
+        <div class="t">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(d.title)}</a>` : esc(d.title)}</div>
+        <div class="muted">${esc(d.source)} · ${esc(d.condition)} · found ${new Date(d.foundAt).toLocaleString()}</div>
+        <div>Buy <b>${money(e.cost)}</b> → resell ~${money(e.resalePrice)} <span class="muted">(${d.compCount} comps, median ${money(d.compMedian)})</span>
+          → fees ${money(e.marketplaceFees)}, shipping ${money(e.shippingOut)} → <b class="pos">profit ~${money(e.profit)} (${e.marginPct}%)</b></div>
+        ${d.affordable ? '' : `<div class="warn">Over your limits: ${esc(d.affordReasons.join('; '))}</div>`}
+      </div>
+      <div class="row"><button class="primary" data-buy="${d.id}">I bought it</button><button data-dismiss="${d.id}">Dismiss</button></div>
+    </div>`;
+  }).join('') : '<div class="muted" style="padding-top:10px">No deals right now. The bot scans on a schedule and alerts you when it finds one.</div>';
+
+  $('#inv').innerHTML = state.inventory.length ? state.inventory.map((it) => {
+    const cost = it.buyPrice + (it.buyShipping || 0);
+    const profit = it.status === 'sold' ? it.soldPrice - it.saleFees - (it.saleShipping || 0) - cost : it.status === 'written_off' ? -cost : null;
+    const days = Math.floor((Date.now() - it.boughtAt) / 864e5);
+    return `<tr>
+      <td>${esc(it.title)}<div class="muted">bought ${days}d ago</div></td>
+      <td class="n">${money(cost)}</td>
+      <td class="n">${it.expectedResale ? money(it.expectedResale) : '–'}</td>
+      <td>${it.status === 'sold' ? `sold ${money(it.soldPrice)}` : it.status.replace('_', ' ')}${it.status === 'holding' && days > 30 ? ' <span class="warn">(slow)</span>' : ''}</td>
+      <td class="n ${cls(profit)}">${profit === null ? '' : money(profit)}</td>
+      <td>${['holding', 'listed'].includes(it.status) ? `
+        ${it.status === 'holding' ? `<button data-listed="${it.id}">Listed</button>` : ''}
+        <button class="primary" data-sell="${it.id}">Sold</button>
+        <button data-writeoff="${it.id}" title="Broken, fake, or unsellable">Write off</button>` : ''}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="6" class="muted">Nothing bought yet.</td></tr>';
+
+  const r = state.rules, f = state.fees;
+  $('#rules').innerHTML = `
+    Only alert when profit ≥ $${r.minProfit} and margin ≥ ${r.minMarginPct}%. Never spend more than ${Math.round(r.maxShareOfCashPerItem * 100)}% of cash on one item, or hold more than ${r.maxOpenItems} unsold items.<br>
+    Fees assumed: ${f.marketplaceFeePct}% + $${f.perOrderFee} per sale. Resale estimates are cut by ${f.compHaircutPct}% to stay conservative.<br>
+    Watching: ${state.watchlist.map((w) => `<b>${esc(w.query)}</b> under $${w.maxBuyPrice}`).join(', ')}.<br>
+    Edit these in <code>${esc(state.configFile === 'config.json' ? 'config.json' : 'config.json (copy config.example.json)')}</code> and restart.`;
+}
+
+document.addEventListener('click', async (ev) => {
+  const t = ev.target.closest('button'); if (!t) return;
+  try {
+    if (t.dataset.buy) await api('/api/inventory/buy', { dealId: t.dataset.buy });
+    else if (t.dataset.dismiss) await api('/api/deals/dismiss', { id: t.dataset.dismiss });
+    else if (t.dataset.listed) await api('/api/inventory/status', { id: t.dataset.listed, status: 'listed' });
+    else if (t.dataset.writeoff) { if (!confirm('Write this item off as a loss?')) return; await api('/api/inventory/status', { id: t.dataset.writeoff, status: 'written_off' }); }
+    else if (t.dataset.sell) {
+      const price = prompt('Sold for how much? (item price the buyer paid, $)'); if (!price) return;
+      const ship = prompt('What did you pay for shipping? ($, 0 if buyer paid)', '0'); if (ship === null) return;
+      const fees = prompt('Marketplace fees charged? Leave blank to estimate.', '');
+      await api('/api/inventory/sell', { id: t.dataset.sell, soldPrice: price, saleShipping: ship, saleFees: fees });
+    } else return;
+    await load();
+  } catch (e) { alert(e.message); }
+});
+
+$('#scanBtn').onclick = async () => {
+  $('#scanBtn').disabled = true; $('#scanBtn').textContent = 'Scanning…';
+  try { await api('/api/scan', {}); await load(); } catch (e) { alert(e.message); }
+  $('#scanBtn').disabled = false; $('#scanBtn').textContent = 'Scan now';
+};
+
+$('#checkForm').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const f = Object.fromEntries(new FormData(ev.target));
+  $('#checkResult').innerHTML = '<div class="result muted">Checking…</div>';
+  try {
+    const { estimate: e, comp, verdict: v } = await api('/api/check', f);
+    $('#checkResult').innerHTML = `<div class="result">
+      ${comp ? `<div class="muted">${comp.sampleSize} comparable listings, median ${money(comp.median)}</div>` : ''}
+      Resell ~${money(e.resalePrice)} − fees ${money(e.marketplaceFees)} − shipping ${money(e.shippingOut)} − cost ${money(e.cost)}
+      = <b class="${cls(e.profit)}">${money(e.profit)} (${e.marginPct}%)</b><br>
+      ${v.good ? '<b class="pos">Worth it.</b>' : `<b class="neg">Pass:</b> ${esc(v.reasons.join(', '))}.`}
+      ${v.affordable ? '' : ` <span class="warn">Over your limits: ${esc(v.affordReasons.join('; '))}</span>`}
+    </div>`;
+  } catch (e) { $('#checkResult').innerHTML = `<div class="result neg">${esc(e.message)}</div>`; }
+};
+
+$('#buyForm').onsubmit = async (ev) => {
+  ev.preventDefault();
+  try { await api('/api/inventory/buy', Object.fromEntries(new FormData(ev.target))); ev.target.reset(); await load(); } catch (e) { alert(e.message); }
+};
+
+load();
+setInterval(load, 60_000);
+</script>
+</body>
+</html>

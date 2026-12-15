@@ -1,0 +1,39 @@
+{
+  "startingBankroll": 1000,
+  "scanEveryMinutes": 30,
+
+  "profitRules": {
+    "minProfit": 25,
+    "minMarginPct": 30,
+    "maxShareOfCashPerItem": 0.15,
+    "maxOpenItems": 15
+  },
+
+  "fees": {
+    "marketplaceFeePct": 13.6,
+    "perOrderFee": 0.40,
+    "defaultShippingOut": 12,
+    "compHaircutPct": 15
+  },
+
+  "watchlist": [
+    {
+      "query": "Nintendo Switch OLED console",
+      "maxBuyPrice": 220,
+      "exclude": ["case", "broken", "parts", "box only", "for parts", "read", "dock only", "skin"],
+      "shippingOut": 15
+    },
+    {
+      "query": "Apple AirPods Pro 2nd generation",
+      "maxBuyPrice": 110,
+      "exclude": ["case only", "replacement", "left", "right", "fake", "parts"],
+      "shippingOut": 6
+    },
+    {
+      "query": "KitchenAid Artisan stand mixer",
+      "maxBuyPrice": 150,
+      "exclude": ["attachment", "bowl", "parts", "beater", "cover"],
+      "shippingOut": 35
+    }
+  ]
+}

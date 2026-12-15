@@ -4,6 +4,8 @@ A reselling deal-finder. It watches for items listed below what they usually sel
 
 **It never spends money on its own.** It finds and prices deals; you decide what to buy. The eBay key it uses is read-only.
 
+![Flipbot dashboard (demo mode)](docs/dashboard.png)
+
 ## How it works
 
 1. **Watchlist.** You list items you want to flip and the most you'd pay (`config.json`).
